@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title> Galria — Prototipo</title>
+<style>
+:root{color-scheme:dark;--ink:#f1f4f5;--muted:#9aa6ac;--glass:rgba(17,27,32,.88);--line:rgba(255,255,255,.14);--accent:#c7e6df}
+*{box-sizing:border-box}body{margin:0;background:#10191d;font:14px/1.4 Arial,Helvetica,sans-serif;color:var(--ink);overflow:hidden}
+#stage{width:100%;height:100dvh;position:relative;overflow:hidden;background:#9cb1b5}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:23px 30px;background:linear-gradient(#081014ba,transparent);pointer-events:none}header>*{pointer-events:auto}
+.brand{font-weight:800;letter-spacing:.19em;font-size:20px}.brand small{display:block;font-size:9px;letter-spacing:.26em;color:#c6d4d6;font-weight:500;margin-top:3px}
+button,a{font:inherit;color:inherit;border:1px solid var(--line);background:#17242bce;border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;transition:background .2s,border .2s}button:hover,a:hover{background:#30434b;border-color:#c7e6df}button:focus-visible,a:focus-visible{outline:2px solid #c7e6df;outline-offset:3px}.primary{background:#c7e6df;color:#112324;border-color:#c7e6df;font-weight:bold}.primary:hover{background:white;color:#112324}
+.topActions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#hero{position:absolute;left:5%;bottom:12%;max-width:520px;pointer-events:none;text-shadow:0 2px 24px #000b;transition:opacity .3s}
+#hero h1{font-size:clamp(32px,5.8vw,82px);letter-spacing:-.055em;line-height:.95;margin:8px 0 14px}#hero p{font-size:clamp(12px,1.5vw,17px);max-width:330px;color:#f2f5f5}
+.eyebrow{font-size:10px;letter-spacing:.24em;text-transform:uppercase;font-weight:bold;color:#c7e6df}
+#introControls{position:absolute;bottom:5%;right:5%;display:flex;align-items:center;gap:16px}#progress{height:3px;width:120px;background:#ffffff40;overflow:hidden;border-radius:6px}#bar{height:100%;background:#fff;width:0%}
+#hud{position:absolute;inset:0;pointer-events:none;display:none}#hud>*{pointer-events:auto}
+#catalog{position:absolute;left:22px;top:94px;width:200px;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);padding:12px;box-shadow:0 12px 36px #0002}.caption{font-size:10px;color:#a9b9bd;text-transform:uppercase;letter-spacing:.13em;margin:8px 4px}#list{display:grid;gap:5px}#list button{text-align:left;display:flex;align-items:center;gap:10px;padding:9px 10px;background:transparent;border-color:transparent}#list button.active{background:#c7e6df20;border-color:#c7e6df70}#list button:hover{background:#ffffff16}.swatch{width:10px;height:10px;border-radius:50%;border:1px solid #ffffff66}#list small{margin-left:auto;color:#829095;font-size:10px}
+#details{position:absolute;right:22px;bottom:24px;width:min(290px,calc(100% - 44px));background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:20px;backdrop-filter:blur(14px)}#details h2{font-size:38px;letter-spacing:-.04em;margin:4px 0}#details p{color:#a9b9bd;margin:0 0 14px}#details a{display:block;text-align:center}#details .row{display:flex;gap:7px;margin:8px 0}#details .row button{flex:1}#details .note{font-size:11px;margin-top:10px}
+#nav{position:absolute;left:22px;bottom:24px;display:flex;gap:10px;align-items:flex-end}.pad{display:grid;grid-template-columns:repeat(3,37px);gap:3px}.pad button{padding:7px;font-size:17px}.pad .blank{visibility:hidden}.help{font-size:11px;background:var(--glass);padding:10px;border-radius:9px;color:#b9c8cc;max-width:220px}
+#mode{position:absolute;left:50%;bottom:25px;transform:translateX(-50%);background:var(--glass);display:flex;border:1px solid var(--line);border-radius:12px;padding:5px;gap:4px}#mode button{background:transparent;border-color:transparent;padding:8px 12px;white-space:nowrap}#mode button.active{background:#c7e6df;color:#112324}
+.label{position:absolute;transform:translate(-50%,-50%);border-radius:20px;padding:5px 11px;font-size:11px;background:#132129e0;border-color:#ffffff65;white-space:nowrap;pointer-events:auto;box-shadow:0 4px 10px #0004}.label.active{background:#c7e6df;color:#102024;border-color:#c7e6df}
+#labels{position:absolute;inset:0;pointer-events:none}#labels button{pointer-events:auto}
+#status{position:absolute;top:83px;right:25px;color:#fff;background:#0c181cb0;padding:7px 12px;border-radius:20px;font-size:11px;pointer-events:none}
+#fallback{display:none;position:absolute;inset:15% 10%;padding:25px;background:#14232d;border-radius:14px;overflow:auto}
+@media(max-width:780px){header{padding:14px 12px}.brand{font-size:14px}.brand small{font-size:8px}.topActions button{padding:7px 8px;font-size:11px}#catalog{top:67px;left:9px;width:116px;padding:6px}#list button{padding:6px 5px;font-size:11px;gap:5px}#list small{display:none}#details{right:9px;bottom:78px;width:170px;padding:11px}#details h2{font-size:25px}#details p,#details .note{font-size:10px}#details a,#details button{font-size:11px;padding:7px}#nav{left:9px;bottom:80px}.pad{grid-template-columns:repeat(3,31px)}.pad button{padding:4px}.help{display:none}#mode{bottom:13px}#mode button{font-size:11px}#status{top:66px;right:9px;font-size:9px}#hero{bottom:15%}}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="view" aria-label="Escena tridimensional interactiva del showroom"></canvas>
+<header><div class="brand" style="display: none;">KC <small>GALLERY CONCEPT · 01</small></div><div class="topActions"><button id="replay" style="display: none;">▶ Intro</button><button id="light" style="display: none;">Noche</button><button id="quality" style="display: none;">Calidad: alta</button></div></header>
+<section id="hero"><div class="eyebrow" id="chapter">Una nueva perspectiva</div><h1 id="headline">Entra al<br>showroom.</h1><p id="subtitle">Un espacio en tiempo real. Seis vehículos. Un recorrido sin límites de secuencia.</p></section>
+<div id="introControls"><div id="progress"><div id="bar"></div></div><button id="skip" class="primary">Explorar ahora →</button></div>
+<div id="hud">
+<div id="labels"></div>
+<aside id="catalog"><div class="caption" style="display: none;">Colección 2026</div><div id="list"></div></aside>
+<div id="status" style="display: none;">Exploración 3D · prototipo</div>
+<aside id="details" style="display: none;"><div class="eyebrow">Vehículo seleccionado</div><h2 id="carName">EV3</h2><p id="carDesc">SUV eléctrico compacto</p><div class="row"><button id="focus">Acercar</button><button id="orbit">Órbita</button></div><a id="openCar" class="primary" href="../ev3/index.html">Abrir showroom individual ↗</a><p class="note">Maqueta conceptual; el configurador original conserva sus modelos y funciones.</p></aside>
+<div id="nav" style="display: none;"><div class="pad" aria-label="Controles de movimiento"><span class="blank"></span><button data-move="forward" aria-label="Avanzar">↑</button><span class="blank"></span><button data-move="left" aria-label="Izquierda">←</button><button data-move="back" aria-label="Retroceder">↓</button><button data-move="right" aria-label="Derecha">→</button></div><div class="help">WASD / flechas: caminar<br>Arrastra: mirar · rueda: zoom<br>Elige un coche: transición directa</div></div>
+<div id="mode" style="display: none;"><button id="map" class="active">Vista general</button><button id="walk">Caminar</button><button id="reset">Recentrar</button></div>
+</div>
+<div id="fallback"><h2>Vista 3D no disponible</h2><p>El navegador no pudo iniciar WebGL. Puedes abrir los configuradores individuales:</p><div id="fallbackLinks"></div></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cars=[
+{name:'EV3',desc:'SUV eléctrico compacto',folder:'ev3',color:'#456f87',x:-7.5,z:6.3,len:4.3,w:1.9,h:1.58,type:'suv'},
+{name:'EV4',desc:'Fastback eléctrico',folder:'ev4',color:'#b1b6bb',x:7.5,z:6.3,len:4.7,w:1.85,h:1.43,type:'sedan'},
+{name:'EV5',desc:'SUV eléctrico familiar',folder:'ev5_en',color:'#55796f',x:-7.5,z:-1,len:4.6,w:1.9,h:1.67,type:'suv'},
+{name:'EV9',desc:'SUV eléctrico de gran formato',folder:'ev9',color:'#d4d3c8',x:7.5,z:-1,len:5.05,w:2.0,h:1.78,type:'suv'},
+{name:'PV5',desc:'Movilidad modular',folder:'pv5',color:'#777b80',x:-7.5,z:-8.3,len:4.7,w:1.99,h:1.91,type:'van'},
+{name:'Seltos',desc:'SUV urbano',folder:'seltos',color:'#9f6950',x:7.5,z:-8.3,len:4.4,w:1.85,h:1.65,type:'suv'}];
+const base=location.protocol==='file:'?'http://localhost/kc2026/':'../';
+const url=c=>base+c.folder+'/index.html';
+cars.forEach((c,i)=>{let b=document.createElement('button');b.innerHTML='<span class="swatch" style="background:'+c.color+'"></span><strong>'+c.name+'</strong><small>0'+(i+1)+'</small>';b.onclick=()=>select(i);$('list').append(b);let l=document.createElement('button');l.className='label';l.textContent=c.name;l.onclick=()=>select(i);$('labels').append(l);c.label=l;c.btn=b;let a=document.createElement('a');a.href=url(c);a.textContent=c.name;a.style.display='block';$('fallbackLinks').append(a);});
+const canvas=$('view');const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+if(!gl){$('fallback').style.display='block';$('hero').style.display='none';$('introControls').style.display='none';throw new Error('WebGL2 no disponible');}
+const V=(x=0,y=0,z=0)=>[x,y,z],add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,s)=>a.map(x=>x*s),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1)),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=t=>t*t*(3-2*t);
+function look(eye,target){let z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]}
+function perspective(fov,aspect,n,f){let s=1/Math.tan(fov/2);return [s/aspect,0,0,0,0,s,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]}
+function mm(a,b){let r=[];for(let c=0;c<4;c++)for(let row=0;row<4;row++)r[c*4+row]=a[row]*b[c*4]+a[4+row]*b[c*4+1]+a[8+row]*b[c*4+2]+a[12+row]*b[c*4+3];return r}
+const color=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const vertex=`#version 300 es
+in vec3 aPos;in vec3 aNormal;in vec3 aColor;in float aGloss;
+uniform mat4 uVP;out vec3 vNormal;out vec3 vColor;out vec3 vPos;out float vGloss;
+void main(){vPos=aPos;vNormal=aNormal;vColor=aColor;vGloss=aGloss;gl_Position=uVP*vec4(aPos,1.0);}`;
+const fragment=`#version 300 es
+precision highp float;in vec3 vNormal;in vec3 vColor;in vec3 vPos;in float vGloss;uniform vec3 uEye;uniform float uNight;out vec4 outColor;
+void main(){vec3 n=normalize(vNormal),l=normalize(vec3(-0.6,1.0,0.8)),v=normalize(uEye-vPos);float d=max(dot(n,l),0.0);float sp=pow(max(dot(n,normalize(l+v)),0.0),38.0)*vGloss;float f=pow(1.0-max(dot(n,v),0.0),3.0)*vGloss;vec3 c=vColor*(mix(.62,.36,uNight)+d*mix(.43,.37,uNight))+vec3(.8,.88,.9)*sp*.6+vec3(.6,.76,.82)*f*.22;float fog=smoothstep(30.0,62.0,length(uEye-vPos));c=mix(c,mix(vec3(.64,.73,.75),vec3(.055,.11,.16),uNight),fog*.65);outColor=vec4(c,1.0);}`;
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+let pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+let data=[];function tri(a,b,c,col,g=0){let n=norm(cross(sub(b,a),sub(c,a)));for(let p of [a,b,c])data.push(...p,...n,...col,g)}
+function quad(a,b,c,d,col,g=0){tri(a,b,c,col,g);tri(a,c,d,col,g)}
+function box(x,y,z,w,h,l,hex,g=0){let c=color(hex),a=V(x-w/2,y-h/2,z-l/2),b=V(x+w/2,y-h/2,z-l/2),d=V(x-w/2,y-h/2,z+l/2),e=V(x-w/2,y+h/2,z-l/2),f=V(x+w/2,y+h/2,z-l/2),j=V(x+w/2,y-h/2,z+l/2),k=V(x-w/2,y+h/2,z+l/2),m=V(x+w/2,y+h/2,z+l/2);quad(a,e,f,b,c,g);quad(j,m,k,d,c,g);quad(d,k,e,a,c,g);quad(b,f,m,j,c,g);quad(e,k,m,f,c,g);quad(a,b,j,d,c,g)}
+function cylinderX(x,y,z,r,w,hex,g=0,segments=20){let c=color(hex);for(let i=0;i<segments;i++){let a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments,p=(t,s)=>V(x+s*w/2,y+Math.cos(t)*r,z+Math.sin(t)*r);quad(p(a,-1),p(b,-1),p(b,1),p(a,1),c,g);tri(V(x-w/2,y,z),p(b,-1),p(a,-1),c,g);tri(V(x+w/2,y,z),p(a,1),p(b,1),c,g)}}
+function discY(x,y,z,r,hex){let c=color(hex);for(let i=0;i<32;i++){let a=i*Math.PI/16,b=(i+1)*Math.PI/16;tri(V(x,y,z),V(x+Math.cos(b)*r,y,z+Math.sin(b)*r),V(x+Math.cos(a)*r,y,z+Math.sin(a)*r),c)}}
+function loft(cx,cz,sections,hex,g){let c=color(hex),rings=sections.map(s=>{let [z,w,b,t]=s;return [[-w*.88,b],[-w,b+.12],[-w,t-.15],[-w*.80,t],[w*.80,t],[w,t-.15],[w,b+.12],[w*.88,b]].map(p=>V(cx+p[0],p[1],cz+z))});for(let i=0;i<rings.length-1;i++)for(let j=0;j<8;j++)quad(rings[i][j],rings[i+1][j],rings[i+1][(j+1)%8],rings[i][(j+1)%8],c,g);for(let j=1;j<7;j++){tri(rings[0][0],rings[0][j],rings[0][j+1],c,g);tri(rings.at(-1)[0],rings.at(-1)[j+1],rings.at(-1)[j],c,g)}}
+function vehicle(c){let {x,z,w,len:l,h,type}=c,half=w/2,front=l/2,body=h*.58,roof=h*.96;
+discY(x,.016,z,2.45,'#b1b3ad');discY(x,.023,z,2.19,'#c6c8c0');discY(x,.035,z,1.62,'#a1a7a3');
+loft(x,z,[[-front,half*.83,.32,body*.78],[-front+.4,half,.3,body],[-.75,half,.3,body],[.78,half,.3,body],[front-.35,half*.96,.3,body*.96],[front,half*.82,.36,body*.72]],c.color,.75);
+let cabBack=type==='van'?-front+.17:type==='sedan'?-1.45:-1.65,cabFront=type==='van'?front-.36:1.04;
+loft(x,z,[[cabBack,half*.77,body-.05,body+.1],[cabBack+.35,half*.77,body,roof],[cabFront-.42,half*.73,body,roof],[cabFront,half*.85,body-.04,body+.035]],'#263b44',.9);
+loft(x,z,[[cabBack+.30,half*.78,roof-.07,roof+.01],[cabFront-.42,half*.74,roof-.07,roof+.01]],c.color,.75);
+for(let zz of [-l*.32,l*.32])for(let side of [-1,1]){let xx=x+side*(half-.015);cylinderX(xx,.35,z+zz,.34,.24,'#25292b');cylinderX(xx+side*.125,.35,z+zz,.245,.04,'#b9bec0',.8);cylinderX(xx+side*.15,.35,z+zz,.18,.018,'#333e42',.6);cylinderX(xx+side*.162,.35,z+zz,.06,.015,'#9da7aa',.6)}
+for(let side of [-1,1]){box(x+side*(half+.04),body-.06,z+.65,.16,.11,.25,c.color,.7);box(x+side*half*.65,body*.79,z+front+.018,half*.49,.065,.04,'#f5fff8',.2);box(x+side*half*.68,body*.75,z-front-.018,half*.48,.068,.04,'#db342b',.2);box(x+side*(half+.009),body*.77,z-.25,.035,.04,.23,'#d2d6d4',.6)}
+box(x,body*.37,z+front+.02,w*.69,.16,.055,'#263139',.1);box(x,body*.36,z-front-.035,w*.38,.14,.05,'#424a4b',.2);box(x,body*.36,z+front+.057,.41,.13,.024,'#e5e5df');
+}
+function architecture(){
+box(0,-.17,0,29,.35,34,'#b6bcbb');box(0,-.21,20,42,.30,15,'#777f80');box(0,-.195,22,15,.04,13,'#9caaa8');
+for(let x=-14;x<=14;x+=2)box(x,.009,0,.017,.012,33,'#929c9b');for(let z=-16;z<=16;z+=2)box(0,.009,z,28,.012,.017,'#929c9b');
+box(0,0,-16.9,29,.2,1.2,'#b0aca3');box(0,4.7,-16.7,29,9.4,.52,'#b09a81');box(0,5.4,-12.9,29,.25,8,'#8c8275');
+for(let x=-13;x<=13;x+=1.2)box(x,7.6,-16.34,.15,3.6,.18,'#d0b998');
+for(let x=-13;x<=13;x+=6.5){box(x,1.5,-15.9,5.7,3,.12,'#baa993');box(x,1.5,-15.8,4.1,2.25,.1,'#384d55');box(x,3.05,-15.7,5.2,.15,.18,'#ecdfc3');}
+for(let x=-12;x<=12;x+=3){box(x,6.6,-9.1,.10,2.2,.10,'#6b7779');box(x,7,-9.05,2.8,.06,.045,'#9da9a9');}
+box(0,5.8,-9.05,28,.18,.21,'#a5a29a');box(0,7.6,-9.05,28,.10,.11,'#778080');
+for(let x of [-10,-4,4,10]){box(x,5.6,-12,3,.16,1.2,'#d9d2c5');box(x,6.05,-12,.9,.52,.16,'#273b40');box(x,5.65,-13.1,.55,.45,.58,'#64787a');}
+for(let x of [-13.8,13.8])for(let z=-14.0;z<=14.5;z+=4.6){box(x,4.35,z,.40,8.7,.42,'#e4e6e3');box(x,4.5,z+2.3,.07,.08,4.6,'#a3b7ba');box(x,1.7,z+2.3,.07,.06,4.6,'#a3b7ba');box(x,7,z+2.3,.07,.06,4.6,'#a3b7ba')}
+for(let x of [-13.8,13.8]){box(x,8.6,0,.55,.3,33.8,'#d9dfdc');box(x,.15,0,.5,.3,33.8,'#ccd2ce');}
+for(let x=-13.8;x<=13.9;x+=4.6){if(Math.abs(x)>2)box(x,4.35,16.5,.4,8.7,.42,'#e4e6e3');}
+box(0,8.8,16.5,29,.55,.8,'#35464e');box(0,8.7,-16.5,29,.55,.8,'#3b4d52');for(let zz of [-15,-7,1,9,15])box(0,8.85,zz,29.3,.38,.7,'#e4e6e1');
+for(let x=-12;x<=12;x+=3.5){box(x,8.59,0,0.085,.045,32.4,'#fafff4');if(x<-8)box(x,8.52,0,.12,.06,32.4,'#c6a87c');}
+for(let i=0;i<6;i++){let z= -13 + i*5;box(-12.4,.23,z,1.55,.46,1.5,'#9c9e91');box(-12.4,.71,z,1.48,.55,1.5,'#5c7770');box(-12.4,1.1,z,1.13,.4,1.12,'#66867a');}
+box(0,.5,-13.7,7,.9,1.5,'#c4b096');box(0,1.01,-13.7,7.2,.12,1.65,'#f0e7d7');box(0,1.22,-14,.8,.33,.65,'#313f43');for(let x of [-6,6]){box(x,.38,-12.5,2.9,.6,1.15,'#858c87');box(x,.88,-12.94,2.9,.62,.23,'#858c87');box(x,.4,-10.6,1.5,.12,.9,'#e3d9ca');box(x,.17,-10.6,.18,.4,.18,'#6c6d66')}
+for(let x of [-17,17])for(let z=-15;z<=20;z+=4){box(x,.12,z,3,.25,2.7,'#7d8971');box(x,1.4,z,.24,2.8,.24,'#6f6354');box(x,2.8,z,2.1,1.8,2.15,'#56796a');box(x+.75,2.5,z-.55,1.3,1.3,1.4,'#618578')}
+box(0,-.3,0,68,.2,72,'#a3b0a1');
+}
+architecture();cars.forEach(vehicle);
+let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);let count=data.length/10;
+for(let [n,size,offset] of [['aPos',3,0],['aNormal',3,3],['aColor',3,6],['aGloss',1,9]]){let loc=gl.getAttribLocation(pr,n);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,40,offset*4)}
+let uVP=gl.getUniformLocation(pr,'uVP'),uEye=gl.getUniformLocation(pr,'uEye'),uNight=gl.getUniformLocation(pr,'uNight');gl.enable(gl.DEPTH_TEST);
+let eye=V(25,10,30),target=V(0,4,1),night=0,quality=1.4,mode='intro',active=0,tween=null,introStart=0,drag=null,orbitAngle=0,last=performance.now(),moving=new Set(),vp,dirty=true;
+const frames=[
+{t:0,e:[25,10,30],a:[0,4,2],title:'Una nueva perspectiva',head:'Entra al<br>showroom.',sub:'La movilidad del futuro, en un espacio abierto.'},
+{t:3,e:[10,5.3,24],a:[0,3.2,-2],title:'Arquitectura · 01',head:'Diseñado para<br>explorar.',sub:'Acercamiento a la fachada y acceso principal.'},
+{t:6,e:[0,2.5,13.8],a:[0,2.2,-7],title:'Interior · 02',head:'Seis vehículos.<br>Un espacio.',sub:'Descubre el catálogo desde cualquier posición.'},
+{t:9,e:[0,4.5,-3],a:[-5,1.1,-3],title:'Colección · 03',head:'Elige tu<br>propio camino.',sub:'Transiciones calculadas en tiempo real.'},
+{t:12,e:[0,15,22],a:[0,0,-2],title:'Showroom interactivo',head:'Ahora tú<br>decides.',sub:'Toca cualquier vehículo para comenzar.'}];
+function resize(){let r=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(r.width*Math.min(devicePixelRatio,quality)));canvas.height=Math.max(1,Math.round(r.height*Math.min(devicePixelRatio,quality)));gl.viewport(0,0,canvas.width,canvas.height);dirty=true}
+addEventListener('resize',resize);resize();
+function render(){let clear=night?[.045,.085,.12]:[.58,.72,.77];gl.clearColor(...clear,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);vp=mm(perspective(Math.PI/3.0,canvas.width/canvas.height,.15,100),look(eye,target));gl.uniformMatrix4fv(uVP,false,new Float32Array(vp));gl.uniform3fv(uEye,eye);gl.uniform1f(uNight,night);gl.drawArrays(gl.TRIANGLES,0,count);if(mode!=='intro')labels();dirty=false}
+function screen(p){let [x,y,z]=p,v=vp;let X=v[0]*x+v[4]*y+v[8]*z+v[12],Y=v[1]*x+v[5]*y+v[9]*z+v[13],W=v[3]*x+v[7]*y+v[11]*z+v[15];return {x:(X/W*.5+.5)*canvas.clientWidth,y:(.5-Y/W*.5)*canvas.clientHeight,w:W}}
+function labels(){cars.forEach((c,i)=>{let p=screen([c.x,c.h+.48,c.z]);let visible=p.w>0&&p.x>130&&p.x<canvas.clientWidth-95&&p.y>105&&p.y<canvas.clientHeight-100;c.label.style.display=visible?'block':'none';c.label.style.left=p.x+'px';c.label.style.top=p.y+'px';c.label.classList.toggle('active',i===active)})}
+function goto(e,a,d=1.15){tween={start:performance.now(),fromE:eye.slice(),fromA:target.slice(),toE:e,toA:a,d:d*1000};dirty=true}
+function mark(i){active=i;let c=cars[i];$('carName').textContent=c.name;$('carDesc').textContent=c.desc;$('openCar').href=url(c);cars.forEach((o,j)=>o.btn.classList.toggle('active',j===i));dirty=true}
+function select(i){if(mode==='intro')finishIntro(false);mark(i);let c=cars[i];mode='focus';updateMode();goto([c.x+(c.x<0?4.5:-4.5),2.5,c.z+5.8],[c.x,1,c.z],1.15)}
+function updateMode(){$('map').classList.toggle('active',mode==='map');$('walk').classList.toggle('active',mode==='walk');$('orbit').classList.toggle('primary',mode==='orbit');$('status').textContent=mode==='orbit'?'Órbita 360°':mode==='walk'?'Exploración libre':mode==='focus'?'Selección directa · '+cars[active].name:'Vista general · 3D'}
+function startIntro(){mode='intro';tween=null;introStart=performance.now();$('hero').style.display='block';$('introControls').style.display='flex';$('hud').style.display='none';dirty=true}
+function finishIntro(animate=true){mode='map';$('hero').style.display='none';$('introControls').style.display='none';$('hud').style.display='block';mark(active);updateMode();if(animate)goto([0,15,22],[0,0,-2],.65);else tween=null;dirty=true}
+function map(){mode='map';updateMode();goto([0,15,22],[0,0,-2])}
+function walk(){mode='walk';updateMode();goto([0,1.7,12],[0,1.7,-8])}
+$('replay').onclick=startIntro;$('skip').onclick=()=>finishIntro();$('map').onclick=map;$('reset').onclick=map;$('walk').onclick=walk;$('focus').onclick=()=>select(active);$('orbit').onclick=()=>{let c=cars[active];mode='orbit';orbitAngle=Math.atan2(eye[0]-c.x,eye[2]-c.z);tween=null;updateMode();dirty=true};
+$('light').onclick=()=>{night=1-night;$('light').textContent=night?'Día':'Noche';dirty=true};$('quality').onclick=()=>{quality=quality===1.4?.8:1.4;$('quality').textContent='Calidad: '+(quality===1.4?'alta':'ligera');resize()};
+function move(key,amount=.6){if(mode==='intro')return;if(mode!=='walk'){let direction=norm([target[0]-eye[0],0,target[2]-eye[2]]);eye=[clamp(eye[0],-12.3,12.3),1.7,clamp(eye[2],-15.2,15.2)];target=add(eye,mul(direction,5));mode='walk';tween=null;updateMode()}let f=norm([target[0]-eye[0],0,target[2]-eye[2]]),r=[-f[2],0,f[0]],v=key==='forward'?f:key==='back'?mul(f,-1):key==='left'?mul(r,-1):r;let desired=add(eye,mul(v,amount));desired[0]=clamp(desired[0],-12.3,12.3);desired[2]=clamp(desired[2],-15.2,15.2);if(cars.some(c=>Math.abs(desired[0]-c.x)<1.45&&Math.abs(desired[2]-c.z)<c.len/2+.45))return;let delta=sub(desired,eye);eye=desired;target=add(target,delta);dirty=true}
+const keyMap={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();moving.add(keyMap[e.key])}});addEventListener('keyup',e=>{if(keyMap[e.key])moving.delete(keyMap[e.key])});addEventListener('blur',()=>moving.clear());
+document.querySelectorAll('[data-move]').forEach(b=>{b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);moving.add(b.dataset.move);move(b.dataset.move,.15)});for(let evt of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(evt,()=>moving.delete(b.dataset.move));b.addEventListener('click',e=>{if(e.detail===0)move(b.dataset.move)})});
+canvas.addEventListener('pointerdown',e=>{if(mode==='intro')return;drag={x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId);tween=null;if(mode==='orbit'){mode='focus';updateMode()}});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;if(!drag.moved)return;
+if(mode==='walk'){let d=sub(target,eye),r=Math.hypot(...d),yaw=Math.atan2(d[0],d[2])-dx*.006,pitch=clamp(Math.asin(d[1]/r)+dy*.005,-.85,.85);target=add(eye,[Math.sin(yaw)*Math.cos(pitch)*r,Math.sin(pitch)*r,Math.cos(yaw)*Math.cos(pitch)*r]);}
+else{let d=sub(eye,target),r=Math.hypot(...d),yaw=Math.atan2(d[0],d[2])-dx*.006,pitch=clamp(Math.asin(d[1]/r)+dy*.005,.08,1.35);eye=add(target,[Math.sin(yaw)*Math.cos(pitch)*r,Math.sin(pitch)*r,Math.cos(yaw)*Math.cos(pitch)*r]);}dirty=true});
+canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&vp){let p=V(e.clientX,e.clientY,0),nearest=-1,min=100;cars.forEach((c,i)=>{let s=screen([c.x,.8,c.z]);let distance=Math.hypot(s.x-p[0],s.y-p[1]);if(s.w>0&&distance<min){min=distance;nearest=i}});if(nearest>=0)select(nearest)}drag=null});canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('wheel',e=>{if(mode==='intro')return;e.preventDefault();tween=null;if(mode==='orbit'){mode='focus';updateMode()}let d=sub(eye,target),r=Math.hypot(...d),newR=clamp(r*Math.exp(e.deltaY*.0015),2.6,40);if(mode==='walk')move(e.deltaY<0?'forward':'back',.6);else eye=add(target,mul(d,newR/r));dirty=true},{passive:false});
+function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(mode==='intro'){let t=(now-introStart)/1000;if(t>=12){finishIntro(false);eye=frames.at(-1).e.slice();target=frames.at(-1).a.slice()}else{let i=Math.min(frames.length-2,Math.floor(t/3)),a=frames[i],b=frames[i+1],f=smooth((t-a.t)/(b.t-a.t));eye=mix(a.e,b.e,f);target=mix(a.a,b.a,f);$('chapter').textContent=a.title;$('headline').innerHTML=a.head;$('subtitle').textContent=a.sub;$('bar').style.width=(t/12*100)+'%'}dirty=true}
+if(tween){let t=clamp((now-tween.start)/tween.d,0,1),f=smooth(t);eye=mix(tween.fromE,tween.toE,f);target=mix(tween.fromA,tween.toA,f);if(t>=1)tween=null;dirty=true}
+if(mode==='orbit'){let c=cars[active];orbitAngle+=dt*.35;eye=[c.x+6.3*Math.sin(orbitAngle),2.65,c.z+6.3*Math.cos(orbitAngle)];target=[c.x,.95,c.z];dirty=true}
+for(let key of moving)move(key,dt*3);if(dirty)render();requestAnimationFrame(loop)}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){eye=frames.at(-1).e.slice();target=frames.at(-1).a.slice();finishIntro(false)}else startIntro();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+
